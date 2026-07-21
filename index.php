@@ -72,7 +72,7 @@ if ($needsAuth && empty($_SESSION['authenticated'])) {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>phpValkeyAdmin — Login</title>
     <link rel="icon" href="favicon.ico" sizes="any">
-    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script src="css/tailwindcss.css"></script>
 </head>
 <body class="h-screen flex items-center justify-center bg-gray-50 antialiased">
     <div class="w-full max-w-xs mx-4">
