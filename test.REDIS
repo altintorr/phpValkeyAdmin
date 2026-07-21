@@ -1,0 +1,54 @@
+FLUSHDB
+
+SET app:name "My Redis Demo"
+SET app:version "1.4.2"
+SET maintenance false
+SET counter 42
+INCR counter
+SET temperature "23.7"
+SET welcome "Bonjour Redis"
+
+HSET user:1001 firstname "Alice" lastname "Martin" age 29 city "Paris" email "alice@example.com"
+HSET user:1002 firstname "Bob" lastname "Durand" age 41 city "Lyon" email "bob@example.com"
+
+HSET product:100 name "Laptop" price 1299.99 stock 12 brand "Lenovo"
+HSET product:101 name "Mouse" price 29.90 stock 200 brand "Logitech"
+
+LPUSH notifications "Nouvelle connexion"
+LPUSH notifications "Commande reçue"
+LPUSH notifications "Paiement validé"
+
+RPUSH queue:emails "email1@example.com" "email2@example.com" "email3@example.com"
+
+SADD tags redis database nosql cache performance
+SADD user:1001:roles admin editor
+SADD user:1002:roles user
+
+ZADD leaderboard 1520 "Alice" 980 "Bob" 1875 "Charlie" 1225 "David"
+ZADD products:rating 4.8 "Laptop" 4.3 "Mouse" 4.9 "Keyboard"
+
+XADD orders * user 1001 product Laptop quantity 1 status created
+XADD orders * user 1002 product Mouse quantity 3 status paid
+XADD logs * level INFO message "Application started"
+
+SETBIT visits:2026-07-21 1 1
+SETBIT visits:2026-07-21 5 1
+SETBIT visits:2026-07-21 10 1
+SETBIT visits:2026-07-21 100 1
+
+PFADD visitors alice bob charlie alice bob david
+
+GEOADD stores 2.3522 48.8566 Paris 4.8357 45.7640 Lyon 5.3698 43.2965 Marseille 1.4442 43.6047 Toulouse -0.5792 44.8378 Bordeaux
+
+SET order:5001 "{\"id\":5001,\"user\":1001,\"total\":1359.89,\"status\":\"paid\",\"items\":[{\"sku\":\"Laptop\",\"qty\":1},{\"sku\":\"Mouse\",\"qty\":2}]}"
+
+SETEX session:abc123 3600 "{\"user\":1001,\"authenticated\":true}"
+SETEX session:def456 3600 "{\"user\":1002,\"authenticated\":false}"
+
+SET pageviews 1000
+INCRBY pageviews 250
+
+SET downloads 5000
+DECRBY downloads 75
+
+MSET config:theme dark config:language fr config:currency EUR config:timezone Europe/Paris
