@@ -1,5 +1,9 @@
 # phpValkeyAdmin
 
+<p align="center">
+  <img src="img/icons/icon-144x144.png" alt="phpValkeyAdmin icon" width="144">
+</p>
+
 Minimal, single‑page web editor for Redis and Valkey.
 
 ## Philosophy
@@ -29,6 +33,23 @@ No frameworks. Plain PHP 8.3+, vanilla JS, Tailwind CSS (CDN). Designed to stay 
 - PHP 8.3+
 - Redis or Valkey server
 - PHP Redis extension (`ext-redis`)
+
+### Installing `ext-redis`
+
+**Debian / Ubuntu:**
+```bash
+sudo apt-get update && sudo apt-get install php-redis
+```
+
+**Arch Linux:**
+```bash
+sudo pacman -S php-redis
+```
+
+Then enable the extension in `php.ini`:
+```ini
+extension=redis
+```
 
 ## Configuration
 
