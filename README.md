@@ -8,7 +8,7 @@ Minimal, single‑page web editor for Redis and Valkey.
 
 ## Philosophy
 
-No frameworks. Plain PHP 8.3+, vanilla JS, Tailwind CSS (CDN). Designed to stay small and maintainable.
+No frameworks. Plain PHP 8.3+, vanilla JS, Tailwind CSS (local). Designed to stay small and maintainable.
 
 ## Features
 
