@@ -146,7 +146,12 @@ class RedisClient
 
         switch ($type) {
             case \Redis::REDIS_STRING:
+            case 'hyperloglog':
                 $value = $redis->get($key);
+                // Try to get HyperLogLog cardinality if get() returned null
+                if ($value === null && $type === 'hyperloglog') {
+                    $value = $redis->pfCount($key);
+                }
                 break;
 
             case \Redis::REDIS_LIST:
@@ -344,6 +349,7 @@ class RedisClient
             \Redis::REDIS_HASH => 'hash',
             \Redis::REDIS_ZSET => 'zset',
             \Redis::REDIS_STREAM => 'stream',
+            'hyperloglog' => 'hyperloglog',
             default => 'unknown',
         };
     }
@@ -367,6 +373,7 @@ class RedisClient
             'list' => $redis->rPush($key, $value),
             'zset' => $redis->zAdd($key, $score ?? 0, $value),
             'geo' => $redis->geoAdd($key, (float)$lon ?? 0, (float)$lat ?? 0, $value),
+            'hyperloglog' => $redis->pfAdd($key, $value),
             'stream' => $redis->xAdd($key, '*', [$field ?? 'data' => $value]),
             default => throw new \InvalidArgumentException('Unsupported type: ' . $type),
         };

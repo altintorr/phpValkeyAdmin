@@ -91,6 +91,7 @@ document.addEventListener('DOMContentLoaded', () => {
       hash: 'text-orange-700 bg-orange-100',
       zset: 'text-teal-700 bg-teal-100',
       geo: 'text-amber-700 bg-amber-100',
+      hyperloglog: 'text-indigo-700 bg-indigo-100',
       stream: 'text-pink-700 bg-pink-100',
     },
     detail: {
@@ -100,6 +101,7 @@ document.addEventListener('DOMContentLoaded', () => {
       hash: 'text-orange-600 bg-orange-50',
       zset: 'text-teal-600 bg-teal-50',
       geo: 'text-amber-600 bg-amber-50',
+      hyperloglog: 'text-indigo-600 bg-indigo-50',
       stream: 'text-pink-600 bg-pink-50',
       unknown: 'text-gray-600 bg-gray-50',
     },
@@ -540,7 +542,7 @@ document.addEventListener('DOMContentLoaded', () => {
     html += '    <button data-action-ttl="" class="text-xs text-gray-500 hover:text-gray-700 bg-gray-50 hover:bg-gray-100 px-2 py-0.5 rounded border border-gray-200 cursor-pointer">Set TTL</button>';
     html += '    <button data-action-rename="" class="text-xs text-gray-500 hover:text-gray-700 bg-gray-50 hover:bg-gray-100 px-2 py-0.5 rounded border border-gray-200 cursor-pointer">Rename</button>';
     html += '    <button data-action-delete="" class="text-xs text-red-600 hover:text-red-800 bg-red-50 hover:bg-red-100 px-2 py-0.5 rounded border border-red-200 cursor-pointer">Delete</button>';
-    if (data.type === 'hash' || data.type === 'set' || data.type === 'zset' || data.type === 'geo' || data.type === 'list' || data.type === 'stream') {
+    if (data.type === 'hash' || data.type === 'set' || data.type === 'zset' || data.type === 'geo' || data.type === 'list' || data.type === 'stream' || data.type === 'hyperloglog') {
       html += '    <button data-action-add="" class="text-xs text-gray-500 hover:text-gray-700 bg-gray-50 hover:bg-gray-100 px-2 py-0.5 rounded border border-gray-200 cursor-pointer">+ Add Entry</button>';
     }
     html += '  </div>';
@@ -561,6 +563,8 @@ document.addEventListener('DOMContentLoaded', () => {
         html += '  <input id="add-lon" type="number" step="any" placeholder="Lon" class="text-xs border border-gray-200 rounded px-1 py-0.5 w-24 font-mono">';
         html += '  <input id="add-lat" type="number" step="any" placeholder="Lat" class="text-xs border border-gray-200 rounded px-1 py-0.5 w-24 font-mono">';
         html += '  <input id="add-value" type="text" placeholder="Member" class="text-xs border border-gray-200 rounded px-1 py-0.5 w-40 font-mono">';
+      } else if (data.type === 'hyperloglog') {
+        html += '  <input id="add-value" type="text" placeholder="Member" class="text-xs border border-gray-200 rounded px-1 py-0.5 w-40 font-mono">';
       }
       html += '  <button data-action-add-save="" class="text-xs text-green-600 hover:text-green-800 bg-green-50 hover:bg-green-100 px-1.5 py-0.5 rounded border border-green-200 cursor-pointer">✓</button>';
       html += '  <button data-action-add-cancel="" class="text-xs text-gray-500 hover:text-gray-700 bg-gray-50 hover:bg-gray-100 px-1.5 py-0.5 rounded border border-gray-200 cursor-pointer">✕</button>';
@@ -577,6 +581,15 @@ document.addEventListener('DOMContentLoaded', () => {
       html += '<div class="relative group">';
       html += '  <pre class="text-xs bg-gray-50 border border-gray-200 rounded p-4 overflow-x-auto whitespace-pre-wrap break-all font-mono">' + escapeHtml(String(data.value)) + '</pre>';
       html += '  <button data-edit-string="" class="absolute top-2 right-2 text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors text-xs bg-white rounded px-1.5 py-0.5 border border-gray-200 cursor-pointer" title="Edit">✎</button>';
+      html += '</div>';
+      keyDetail.innerHTML = html;
+      return;
+    }
+
+    if (data.type === 'hyperloglog') {
+      html += '<div class="text-sm">';
+      html += '  <div class="font-mono text-gray-500 mb-1">HyperLogLog cardinality (estimated):</div>';
+      html += '  <div class="text-2xl font-bold">' + escapeHtml(String(data.value)) + '</div>';
       html += '</div>';
       keyDetail.innerHTML = html;
       return;
@@ -920,6 +933,8 @@ document.addEventListener('DOMContentLoaded', () => {
         parts.lon = inputs[0].value;
         parts.lat = inputs[1].value;
         parts.value = inputs[2].value;
+      } else if (type === 'hyperloglog') {
+        parts.value = inputs[0].value;
       } else {
         parts.value = inputs[0].value;
       }
