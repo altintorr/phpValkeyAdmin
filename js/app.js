@@ -483,7 +483,9 @@ document.addEventListener('DOMContentLoaded', () => {
       activeEl.className = activeEl.dataset.originalClass || 'px-5 py-1.5 text-xs text-gray-700 cursor-pointer hover:bg-gray-100 transition-colors flex items-center gap-2 min-w-0';
     }
     activeEl = el;
-    el.className = 'px-5 py-1.5 text-xs bg-blue-50 text-blue-700 cursor-pointer transition-colors flex items-center gap-2 min-w-0 font-medium';
+    const hasIndent = el.dataset.originalClass?.includes('pl-10');
+    const indentClass = hasIndent ? 'pl-10 ' : '';
+    el.className = indentClass + 'px-5 py-1.5 text-xs bg-blue-50 text-blue-700 cursor-pointer transition-colors flex items-center gap-2 min-w-0 font-medium';
 
       keyDetail.innerHTML = '<div class="text-sm text-gray-400">Loading…</div>';
 
