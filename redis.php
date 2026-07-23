@@ -146,15 +146,16 @@ class RedisClient
 
         switch ($type) {
             case \Redis::REDIS_STRING:
-            case 'hyperloglog':
                 $value = $redis->get($key);
-                // HyperLogLog detection: get() returns null but pfCount() returns a number
+                // HyperLogLog detection: pfCount() on a non-HLL key throws an exception
                 if ($value === null) {
-                    $count = $redis->pfCount($key);
-                    if ($count > 0) {
-                        $type = 'hyperloglog';
-                        $value = $count;
-                    } else {
+                    try {
+                        $count = $redis->pfCount($key);
+                        if ($count > 0) {
+                            $type = 'hyperloglog';
+                            $value = $count;
+                        }
+                    } catch (\Throwable) {
                         $value = null;
                     }
                 }
