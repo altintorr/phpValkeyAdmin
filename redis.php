@@ -190,7 +190,25 @@ class RedisClient
                 $total = $redis->zCard($key);
                 $members = $redis->zRange($key, $offset, $offset + $count - 1, true);
                 $geoPositions = $redis->rawCommand('GEOPOS', $key, ...array_keys($members));
-                if (is_array($geoPositions) && !empty($geoPositions) && $geoPositions[0] !== false) {
+                
+                $allValid = false;
+                if (is_array($geoPositions) && !empty($geoPositions)) {
+                    $allValid = true;
+                    foreach ($geoPositions as $pos) {
+                        if (!is_array($pos) || count($pos) !== 2) {
+                            $allValid = false;
+                            break;
+                        }
+                        $lon = (float)$pos[0];
+                        $lat = (float)$pos[1];
+                        if ($lon < -180 || $lon > 180 || $lat < -90 || $lat > 90) {
+                            $allValid = false;
+                            break;
+                        }
+                    }
+                }
+                
+                if ($allValid) {
                     $displayType = 'geo';
                     $value = [];
                     $i = 0;
