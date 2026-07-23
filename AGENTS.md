@@ -114,6 +114,7 @@ All overridable via environment variables. Set `REDIS_AUTH_USER` and `REDIS_AUTH
 | set    | S     | `SSCAN`    | ❌           |
 | hash   | H     | `HSCAN`    | `HSET`       |
 | zset   | Z     | `ZRANGE`   | ❌           |
+| geo    | G     | `GEOPOS`   | `GEOADD`     |
 | stream | pink  | `XRANGE`   | ❌           |
 
 ## Conventions

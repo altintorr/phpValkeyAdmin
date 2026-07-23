@@ -90,6 +90,7 @@ document.addEventListener('DOMContentLoaded', () => {
       set: 'text-purple-700 bg-purple-100',
       hash: 'text-orange-700 bg-orange-100',
       zset: 'text-teal-700 bg-teal-100',
+      geo: 'text-amber-700 bg-amber-100',
       stream: 'text-pink-700 bg-pink-100',
     },
     detail: {
@@ -98,6 +99,7 @@ document.addEventListener('DOMContentLoaded', () => {
       set: 'text-purple-600 bg-purple-50',
       hash: 'text-orange-600 bg-orange-50',
       zset: 'text-teal-600 bg-teal-50',
+      geo: 'text-amber-600 bg-amber-50',
       stream: 'text-pink-600 bg-pink-50',
       unknown: 'text-gray-600 bg-gray-50',
     },
@@ -424,6 +426,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const t = addKeyType.value;
     document.getElementById('add-key-field').classList.toggle('hidden', t !== 'hash' && t !== 'stream');
     document.getElementById('add-key-score').classList.toggle('hidden', t !== 'zset');
+    document.getElementById('add-key-lon').classList.toggle('hidden', t !== 'geo');
+    document.getElementById('add-key-lat').classList.toggle('hidden', t !== 'geo');
   });
 
   document.getElementById('add-key-cancel').addEventListener('click', () => {
@@ -444,6 +448,12 @@ document.addEventListener('DOMContentLoaded', () => {
     if (type === 'zset') {
       parts.score = document.getElementById('add-key-score').value;
       if (!parts.score) { alert('Score cannot be empty'); return; }
+    }
+    if (type === 'geo') {
+      parts.lon = document.getElementById('add-key-lon').value;
+      parts.lat = document.getElementById('add-key-lat').value;
+      if (!parts.lon) { alert('Longitude is required'); return; }
+      if (!parts.lat) { alert('Latitude is required'); return; }
     }
     try {
       const body = Object.entries(parts).map(([k, v]) => encodeURIComponent(k) + '=' + encodeURIComponent(v)).join('&');
@@ -528,7 +538,7 @@ document.addEventListener('DOMContentLoaded', () => {
     html += '    <button data-action-ttl="" class="text-xs text-gray-500 hover:text-gray-700 bg-gray-50 hover:bg-gray-100 px-2 py-0.5 rounded border border-gray-200 cursor-pointer">Set TTL</button>';
     html += '    <button data-action-rename="" class="text-xs text-gray-500 hover:text-gray-700 bg-gray-50 hover:bg-gray-100 px-2 py-0.5 rounded border border-gray-200 cursor-pointer">Rename</button>';
     html += '    <button data-action-delete="" class="text-xs text-red-600 hover:text-red-800 bg-red-50 hover:bg-red-100 px-2 py-0.5 rounded border border-red-200 cursor-pointer">Delete</button>';
-    if (data.type === 'hash' || data.type === 'set' || data.type === 'zset' || data.type === 'list' || data.type === 'stream') {
+    if (data.type === 'hash' || data.type === 'set' || data.type === 'zset' || data.type === 'geo' || data.type === 'list' || data.type === 'stream') {
       html += '    <button data-action-add="" class="text-xs text-gray-500 hover:text-gray-700 bg-gray-50 hover:bg-gray-100 px-2 py-0.5 rounded border border-gray-200 cursor-pointer">+ Add Entry</button>';
     }
     html += '  </div>';
@@ -544,6 +554,10 @@ document.addEventListener('DOMContentLoaded', () => {
         html += '  <input id="add-value" type="text" placeholder="Value" class="text-xs border border-gray-200 rounded px-1 py-0.5 w-40 font-mono">';
       } else if (data.type === 'zset') {
         html += '  <input id="add-score" type="number" step="any" placeholder="Score" class="text-xs border border-gray-200 rounded px-1 py-0.5 w-20 font-mono">';
+        html += '  <input id="add-value" type="text" placeholder="Member" class="text-xs border border-gray-200 rounded px-1 py-0.5 w-40 font-mono">';
+      } else if (data.type === 'geo') {
+        html += '  <input id="add-lon" type="number" step="any" placeholder="Lon" class="text-xs border border-gray-200 rounded px-1 py-0.5 w-24 font-mono">';
+        html += '  <input id="add-lat" type="number" step="any" placeholder="Lat" class="text-xs border border-gray-200 rounded px-1 py-0.5 w-24 font-mono">';
         html += '  <input id="add-value" type="text" placeholder="Member" class="text-xs border border-gray-200 rounded px-1 py-0.5 w-40 font-mono">';
       }
       html += '  <button data-action-add-save="" class="text-xs text-green-600 hover:text-green-800 bg-green-50 hover:bg-green-100 px-1.5 py-0.5 rounded border border-green-200 cursor-pointer">✓</button>';
@@ -581,6 +595,15 @@ document.addEventListener('DOMContentLoaded', () => {
     } else if (data.type === 'zset') {
       entries = Object.entries(data.value).map(([k, v]) => ({key: k, value: null, score: v}));
       renderMode = 'score';
+    } else if (data.type === 'geo') {
+      entries = data.value.map(v => ({
+        key: v.member,
+        value: null,
+        lon: v.lon ?? 0,
+        lat: v.lat ?? 0,
+        score: v.score ?? 0,
+      }));
+      renderMode = 'geo';
     } else if (data.type === 'stream') {
       entries = Object.entries(data.value).map(([id, fields]) => ({key: id, value: fields, isStream: true}));
       renderMode = 'stream';
@@ -621,6 +644,19 @@ document.addEventListener('DOMContentLoaded', () => {
         html += '    <span class="text-gray-400 tabular-nums whitespace-nowrap">' + item.score + '</span>';
         html += '  </div>';
       }
+      html += '</div>';
+    } else if (renderMode === 'geo') {
+      html += '<div class="border border-gray-200 rounded overflow-hidden">';
+      html += '  <table class="w-full text-xs">';
+      for (const item of entries) {
+        html += '    <tr class="border-b border-gray-100 last:border-0">';
+        html += '      <td class="px-3 py-1.5 font-mono text-gray-500 border-r border-gray-100 bg-gray-50 whitespace-nowrap">' + escapeHtml(item.key) + '</td>';
+        html += '      <td class="px-3 py-1.5 font-mono bg-gray-50 whitespace-nowrap">' + escapeHtml(item.lon.toFixed(4)) + '</td>';
+        html += '      <td class="px-3 py-1.5 font-mono whitespace-nowrap">' + escapeHtml(item.lat.toFixed(4)) + '</td>';
+        html += '      <td class="px-3 py-1.5 font-mono">' + escapeHtml(item.score) + '</td>';
+        html += '    </tr>';
+      }
+      html += '  </table>';
       html += '</div>';
     } else if (renderMode === 'stream') {
       html += '<div class="space-y-1.5">';
@@ -878,11 +914,19 @@ document.addEventListener('DOMContentLoaded', () => {
       } else if (type === 'zset') {
         parts.score = inputs[0].value;
         parts.value = inputs[1].value;
+      } else if (type === 'geo') {
+        parts.lon = inputs[0].value;
+        parts.lat = inputs[1].value;
+        parts.value = inputs[2].value;
       } else {
         parts.value = inputs[0].value;
       }
       if (!parts.value) { alert('Value cannot be empty'); return; }
       if ((type === 'hash' || type === 'stream') && !parts.field) { alert('Field cannot be empty'); return; }
+      if (type === 'geo') {
+        if (!parts.lon) { alert('Longitude is required'); return; }
+        if (!parts.lat) { alert('Latitude is required'); return; }
+      }
       try {
         const body = Object.entries(parts).map(([k, v]) => encodeURIComponent(k) + '=' + encodeURIComponent(v)).join('&');
         const res = await fetch('?action=set', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body });

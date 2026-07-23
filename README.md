@@ -53,48 +53,25 @@ extension=redis
 
 ## Configuration
 
-All overridable via environment variables:
+Edit `config.php` directly to set your Redis connection:
 
-| Variable            | Default     | Description            |
-|---------------------|-------------|------------------------|
-| `REDIS_HOST`        | `127.0.0.1` | Redis server host      |
-| `REDIS_PORT`        | `6379`      | Redis server port      |
-| `REDIS_TIMEOUT`     | `2.0`       | Connection timeout     |
-| `REDIS_DATABASE`    | `0`         | Default database       |
-| `REDIS_AUTH_USER`   | —           | Login username         |
-| `REDIS_AUTH_PASS`   | —           | Login password         |
-
-Set `REDIS_AUTH_USER` and `REDIS_AUTH_PASS` to enable password authentication.
-If both are empty (default), authentication is disabled.
-
-### Setting environment variables
-
-**CLI / dev server:**
-```bash
-REDIS_HOST=192.168.1.50 REDIS_AUTH_USER=admin REDIS_AUTH_PASS=secret php -S localhost:8080
+```php
+<?php
+return [
+    'host'     => '127.0.0.1',   // Redis server host
+    'port'     => 6379,          // Redis server port
+    'timeout'  => 2.0,           // Connection timeout
+    'database' => 0,             // Default database
+    'auth'     => [
+        'username' => '',        // Login username (empty = no auth)
+        'password' => '',        // Login password
+    ],
+];
 ```
 
-**Apache (VirtualHost or `.htaccess`):**
-```apache
-SetEnv REDIS_HOST 192.168.1.50
-SetEnv REDIS_AUTH_USER admin
-SetEnv REDIS_AUTH_PASS secret
-```
+Set both `username` and `password` to enable authentication. If both are empty, authentication is disabled.
 
-**Nginx + PHP-FPM (`pool.d/www.conf`):**
-```ini
-env[REDIS_HOST] = 192.168.1.50
-env[REDIS_AUTH_USER] = admin
-env[REDIS_AUTH_PASS] = secret
-```
-
-**Docker Compose:**
-```yaml
-environment:
-  REDIS_HOST: redis
-  REDIS_AUTH_USER: admin
-  REDIS_AUTH_PASS: secret
-```
+> Environment variables (`REDIS_HOST`, `REDIS_PORT`, `REDIS_TIMEOUT`, `REDIS_DATABASE`, `REDIS_AUTH_USER`, `REDIS_AUTH_PASS`) override `config.php` values when set — useful for Docker or CI deployments.
 
 ## Project structure
 

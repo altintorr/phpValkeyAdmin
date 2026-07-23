@@ -123,10 +123,25 @@ class RedisClient
 
         $items = [];
         foreach ($keys as $i => $k) {
+            $type = $this->typeName($types[$i] ?? 0);
+            $size = $sizes[$i] ?? null;
+            
+            // Probe for GEO keys (stored as zsets internally)
+            if ($type === 'zset' && $size > 0) {
+                $redis->select($database);
+                $firstMember = $redis->zRange($k, 0, 0, false);
+                if ($firstMember) {
+                    $geoPos = $redis->rawCommand('GEOPOS', $k, ...$firstMember);
+                    if (is_array($geoPos) && !empty($geoPos) && $geoPos[0] !== false) {
+                        $type = 'geo';
+                    }
+                }
+            }
+            
             $items[] = [
                 'name' => $k,
-                'type' => $this->typeName($types[$i] ?? 0),
-                'count' => $sizes[$i] ?? null,
+                'type' => $type,
+                'count' => $size,
             ];
         }
 
@@ -142,6 +157,7 @@ class RedisClient
 
         $value = null;
         $total = null;
+        $displayType = null;
 
         switch ($type) {
             case \Redis::REDIS_STRING:
@@ -187,7 +203,25 @@ class RedisClient
 
             case \Redis::REDIS_ZSET:
                 $total = $redis->zCard($key);
-                $value = $redis->zRange($key, $offset, $offset + $count - 1, true);
+                $members = $redis->zRange($key, $offset, $offset + $count - 1, true);
+                $geoPositions = $redis->rawCommand('GEOPOS', $key, ...array_keys($members));
+                if (is_array($geoPositions) && !empty($geoPositions) && $geoPositions[0] !== false) {
+                    $displayType = 'geo';
+                    $value = [];
+                    $i = 0;
+                    foreach ($members as $member => $score) {
+                        $pos = $geoPositions[$i] ?? false;
+                        $value[] = [
+                            'member' => $member,
+                            'score' => $score,
+                            'lon' => $pos !== false ? (float)$pos[0] : null,
+                            'lat' => $pos !== false ? (float)$pos[1] : null,
+                        ];
+                        $i++;
+                    }
+                } else {
+                    $value = $members;
+                }
                 break;
 
             case \Redis::REDIS_STREAM:
@@ -216,7 +250,7 @@ class RedisClient
 
         $result = [
             'key' => $key,
-            'type' => $this->typeName($type),
+            'type' => $displayType ?? $this->typeName($type),
             'ttl' => $ttl,
             'value' => $value,
             'total' => $total,
@@ -329,6 +363,7 @@ class RedisClient
             'set' => $redis->sAdd($key, $value),
             'list' => $redis->rPush($key, $value),
             'zset' => $redis->zAdd($key, $score ?? 0, $value),
+            'geo' => $redis->geoAdd($key, (float)$lon ?? 0, (float)$lat ?? 0, $value),
             'stream' => $redis->xAdd($key, '*', [$field ?? 'data' => $value]),
             default => throw new \InvalidArgumentException('Unsupported type: ' . $type),
         };

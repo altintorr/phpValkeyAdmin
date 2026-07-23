@@ -344,10 +344,13 @@ if ($action === 'flushdb') {
                     <option value="list">List</option>
                     <option value="set">Set</option>
                     <option value="zset">ZSet</option>
+                    <option value="geo">GEO</option>
                     <option value="stream">Stream</option>
                 </select>
                 <input id="add-key-field" type="text" placeholder="Field (hash/stream)" class="text-xs border border-gray-200 rounded px-1 py-0.5 font-mono hidden">
                 <input id="add-key-score" type="number" step="any" placeholder="Score (zset)" class="text-xs border border-gray-200 rounded px-1 py-0.5 font-mono hidden">
+                <input id="add-key-lon" type="number" step="any" placeholder="Longitude" class="text-xs border border-gray-200 rounded px-1 py-0.5 font-mono hidden">
+                <input id="add-key-lat" type="number" step="any" placeholder="Latitude" class="text-xs border border-gray-200 rounded px-1 py-0.5 font-mono hidden">
                 <input id="add-key-value" type="text" placeholder="Value" class="text-xs border border-gray-200 rounded px-1 py-0.5 font-mono">
                 <div class="flex gap-1">
                     <button id="add-key-save" class="text-xs text-green-600 hover:text-green-800 bg-green-50 hover:bg-green-100 px-1.5 py-0.5 rounded border border-green-200 cursor-pointer">✓ Add</button>
