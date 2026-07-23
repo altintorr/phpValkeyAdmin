@@ -148,9 +148,15 @@ class RedisClient
             case \Redis::REDIS_STRING:
             case 'hyperloglog':
                 $value = $redis->get($key);
-                // Try to get HyperLogLog cardinality if get() returned null
-                if ($value === null && $type === 'hyperloglog') {
-                    $value = $redis->pfCount($key);
+                // HyperLogLog detection: get() returns null but pfCount() returns a number
+                if ($value === null) {
+                    $count = $redis->pfCount($key);
+                    if ($count > 0) {
+                        $type = 'hyperloglog';
+                        $value = $count;
+                    } else {
+                        $value = null;
+                    }
                 }
                 break;
 
