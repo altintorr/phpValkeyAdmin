@@ -328,6 +328,7 @@ if ($action === 'flushdb') {
                        class="text-sm border border-gray-200 rounded px-2 py-1 pl-8 bg-white text-gray-700 focus:outline-none focus:border-blue-300 w-full" />
             </div>
             <div id="delete-bar" class="hidden flex items-center gap-2">
+                <input type="checkbox" id="select-all-cb" class="accent-blue-500 cursor-pointer">
                 <span id="selected-count" class="text-xs text-gray-400">0 selected</span>
                 <button id="delete-btn" class="text-xs text-red-600 hover:text-red-800 hover:bg-red-50 px-2 py-1 rounded transition-colors cursor-pointer">Delete selected</button>
             </div>
@@ -399,6 +400,10 @@ if ($action === 'flushdb') {
                         <button id="dark-toggle" class="relative w-9 h-5 rounded-full transition-colors duration-200 bg-gray-200 cursor-pointer" role="switch">
                             <span class="absolute inset-y-0 left-0.5 my-auto w-3.5 h-3.5 rounded-full bg-white transition-transform duration-200 shadow-xs"></span>
                         </button>
+                    </div>
+                    <div class="flex items-center justify-between pt-1">
+                        <span class="text-xs text-gray-500">Group keys by prefix</span>
+                        <input type="checkbox" id="group-toggle" class="accent-blue-500 cursor-pointer">
                     </div>
 <?php if ($needsAuth): ?>
                     <div class="pt-2 border-t border-gray-200">

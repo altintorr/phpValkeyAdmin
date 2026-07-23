@@ -23,6 +23,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const deleteBar = document.getElementById('delete-bar');
   const deleteBtn = document.getElementById('delete-btn');
   const selectedCount = document.getElementById('selected-count');
+  const selectAllCb = document.getElementById('select-all-cb');
 
   const settingsBtn = document.getElementById('settings-btn');
   const settingsPanel = document.getElementById('settings-panel');
@@ -31,6 +32,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const fontSizeInput = document.getElementById('font-size');
   const fontSizeLabel = document.getElementById('font-size-label');
   const darkToggle = document.getElementById('dark-toggle');
+  const groupToggle = document.getElementById('group-toggle');
 
   let pageSize = 500;
   let detailPageSize = 100;
@@ -43,6 +45,8 @@ document.addEventListener('DOMContentLoaded', () => {
   let detailData = null;
   let detailPage = 0;
   let selectedKeys = new Set();
+  let groupEnabled = false;
+  let expandedGroups = new Set();
   let ttlTimer = null;
   let ttlRemaining = -1;
 
@@ -139,6 +143,7 @@ document.addEventListener('DOMContentLoaded', () => {
     page = 0;
     activeEl = null;
     selectedKeys.clear();
+    expandedGroups.clear();
     updateDeleteBar();
     keyList.innerHTML = '<div class="px-5 py-3 text-sm text-gray-400">Loading…</div>';
     keyDetail.innerHTML = '';
@@ -160,50 +165,103 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function renderKeys() {
-    const start = page * pageSize;
-    const end = start + pageSize;
-    const slice = allKeys.slice(start, end);
+    keyList.innerHTML = '';
 
-    if (!slice.length) {
+    if (!allKeys.length) {
       keyList.innerHTML = '<div class="px-5 py-3 text-sm text-gray-400">No keys found</div>';
+      updateDeleteBar();
       return;
     }
 
-    keyList.innerHTML = '';
-    for (const item of slice) {
-      const el = document.createElement('div');
-      el.className = 'px-5 py-1.5 text-xs text-gray-700 cursor-pointer hover:bg-gray-100 transition-colors flex items-center gap-2 min-w-0';
+    if (!groupEnabled) {
+      const start = page * pageSize;
+      const end = start + pageSize;
+      const slice = allKeys.slice(start, end);
+      if (!slice.length) {
+        keyList.innerHTML = '<div class="px-5 py-3 text-sm text-gray-400">No keys found</div>';
+        updateDeleteBar();
+        return;
+      }
+      for (const item of slice) {
+        keyList.appendChild(createKeyRow(item, false));
+      }
+      updateDeleteBar();
+      return;
+    }
+
+    const groups = computeGroups(allKeys);
+    const totalPages = Math.ceil(groups.length / pageSize) || 1;
+    if (page >= totalPages) page = Math.max(0, totalPages - 1);
+    const start = page * pageSize;
+    const end = start + pageSize;
+    const slice = groups.slice(start, end);
+
+    for (const group of slice) {
+      const isExpandable = group.keys.length > 1 || group.keys[0].name !== group.name;
+
+      if (!isExpandable) {
+        keyList.appendChild(createKeyRow(group.keys[0], false));
+        continue;
+      }
+
+      const isExpanded = expandedGroups.has(group.name);
+
+      const header = document.createElement('div');
+      header.className = 'px-5 py-1.5 text-xs text-gray-700 cursor-pointer hover:bg-gray-100 transition-colors flex items-center gap-2 min-w-0 select-none';
+
+      const arrow = document.createElement('span');
+      arrow.className = 'text-[10px] shrink-0 text-gray-400 w-3 text-center';
+      arrow.textContent = isExpanded ? '▼' : '▶';
 
       const cb = document.createElement('input');
       cb.type = 'checkbox';
       cb.className = 'shrink-0 accent-blue-500 cursor-pointer';
-      cb.dataset.keyName = item.name;
-      cb.checked = selectedKeys.has(item.name);
+      const allSelected = group.keys.every(k => selectedKeys.has(k.name));
+      const someSelected = group.keys.some(k => selectedKeys.has(k.name));
+      cb.checked = allSelected;
+      cb.indeterminate = someSelected && !allSelected;
       cb.addEventListener('change', (e) => {
         e.stopPropagation();
-        if (cb.checked) selectedKeys.add(item.name);
-        else selectedKeys.delete(item.name);
+        for (const k of group.keys) {
+          if (cb.checked) selectedKeys.add(k.name);
+          else selectedKeys.delete(k.name);
+        }
         updateDeleteBar();
+        renderKeys();
       });
-
-      const badge = document.createElement('span');
-      badge.className = 'text-[10px] font-semibold px-1.5 py-0.5 rounded shrink-0 ' + (typeColorVariants.badge[item.type] || 'text-gray-700 bg-gray-100');
-      badge.textContent = item.type.charAt(0).toUpperCase();
 
       const name = document.createElement('span');
-      name.className = 'truncate';
-      const showCount = item.count > 0 && item.type !== 'string' && item.type !== 'unknown';
-      name.textContent = item.name + (showCount ? ' (' + item.count + ')' : '');
+      name.className = 'truncate font-semibold';
+      name.textContent = group.name;
 
-      el.appendChild(cb);
-      el.appendChild(badge);
-      el.appendChild(name);
-      el.addEventListener('click', (e) => {
+      const count = document.createElement('span');
+      count.className = 'text-gray-400 shrink-0 ml-auto';
+      count.textContent = group.keys.length + ' keys';
+
+      header.appendChild(arrow);
+      header.appendChild(cb);
+      header.appendChild(name);
+      header.appendChild(count);
+      header.addEventListener('click', (e) => {
         if (e.target === cb) return;
-        selectKey(item.name, el);
+        if (isExpanded) expandedGroups.delete(group.name);
+        else expandedGroups.add(group.name);
+        renderKeys();
       });
-      keyList.appendChild(el);
+      keyList.appendChild(header);
+
+      if (isExpanded) {
+        for (const item of group.keys) {
+          keyList.appendChild(createKeyRow(item, true));
+        }
+      }
     }
+    updateDeleteBar();
+  }
+
+  function getTotalCount() {
+    if (!groupEnabled) return allKeys.length;
+    return computeGroups(allKeys).length;
   }
 
   function updatePagination() {
@@ -212,12 +270,31 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
     pagination.classList.remove('hidden');
-    const totalPages = Math.ceil(allKeys.length / pageSize);
+    const total = getTotalCount();
+    const totalPages = Math.ceil(total / pageSize) || 1;
     pageIndicator.textContent = 'Page ' + (page + 1) + ' / ' + totalPages;
     firstBtn.disabled = page === 0;
     prevBtn.disabled = page === 0;
     nextBtn.disabled = page >= totalPages - 1;
     lastBtn.disabled = page >= totalPages - 1;
+  }
+
+  function getCurrentPageKeys() {
+    if (!groupEnabled) {
+      const start = page * pageSize;
+      const end = start + pageSize;
+      return allKeys.slice(start, end);
+    }
+    const groups = computeGroups(allKeys);
+    const totalPages = Math.ceil(groups.length / pageSize) || 1;
+    const gStart = page * pageSize;
+    const gEnd = gStart + pageSize;
+    const slice = groups.slice(gStart, gEnd);
+    const names = [];
+    for (const g of slice) {
+      for (const k of g.keys) names.push(k.name);
+    }
+    return names;
   }
 
   function updateDeleteBar() {
@@ -228,6 +305,74 @@ document.addEventListener('DOMContentLoaded', () => {
     } else {
       deleteBar.classList.add('hidden');
     }
+    if (selectAllCb) {
+      const pageKeys = getCurrentPageKeys();
+      if (!pageKeys.length) { selectAllCb.checked = false; selectAllCb.indeterminate = false; return; }
+      const allSelected = pageKeys.every(n => selectedKeys.has(n));
+      const someSelected = pageKeys.some(n => selectedKeys.has(n));
+      selectAllCb.checked = allSelected;
+      selectAllCb.indeterminate = someSelected && !allSelected;
+    }
+  }
+
+  function computeGroups(keys) {
+    const map = {};
+    for (const k of keys) {
+      const g = k.name.includes(':') ? k.name.split(':')[0] : k.name;
+      if (!map[g]) map[g] = [];
+      map[g].push(k);
+    }
+    const names = Object.keys(map).sort();
+    return names.map(n => ({ name: n, keys: map[n] }));
+  }
+
+  function createKeyRow(item, indent) {
+    const el = document.createElement('div');
+    el.className = (indent ? 'pl-10 ' : '') + 'px-5 py-1.5 text-xs text-gray-700 cursor-pointer hover:bg-gray-100 transition-colors flex items-center gap-2 min-w-0';
+    el.dataset.originalClass = el.className;
+    el.dataset.keyName = item.name;
+
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.className = 'shrink-0 accent-blue-500 cursor-pointer';
+    cb.dataset.keyName = item.name;
+    cb.checked = selectedKeys.has(item.name);
+    cb.addEventListener('change', (e) => {
+      e.stopPropagation();
+      if (cb.checked) selectedKeys.add(item.name);
+      else selectedKeys.delete(item.name);
+      updateDeleteBar();
+    });
+
+    const badge = document.createElement('span');
+    badge.className = 'text-[10px] font-semibold px-1.5 py-0.5 rounded shrink-0 ' + (typeColorVariants.badge[item.type] || 'text-gray-700 bg-gray-100');
+    badge.textContent = item.type.charAt(0).toUpperCase();
+
+    const name = document.createElement('span');
+    name.className = 'truncate';
+    const showCount = item.count > 0 && item.type !== 'string' && item.type !== 'unknown';
+    name.textContent = item.name + (showCount ? ' (' + item.count + ')' : '');
+
+    el.appendChild(cb);
+    el.appendChild(badge);
+    el.appendChild(name);
+    el.addEventListener('click', (e) => {
+      if (e.target === cb) return;
+      selectKey(item.name, el);
+    });
+    return el;
+  }
+
+  if (selectAllCb) {
+    selectAllCb.addEventListener('change', () => {
+      const pageKeys = getCurrentPageKeys();
+      for (const n of pageKeys) {
+        if (selectAllCb.checked) selectedKeys.add(n);
+        else selectedKeys.delete(n);
+      }
+      updateDeleteBar();
+      renderKeys();
+    });
   }
 
   deleteBtn.addEventListener('click', async () => {
@@ -316,7 +461,8 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   function goToPage(n) {
-    const totalPages = Math.ceil(allKeys.length / pageSize);
+    const total = getTotalCount();
+    const totalPages = Math.ceil(total / pageSize) || 1;
     const newPage = n === Infinity ? totalPages - 1 : Math.max(0, Math.min(totalPages - 1, n));
     if (newPage !== page) { page = newPage; renderKeys(); updatePagination(); }
   }
@@ -324,7 +470,7 @@ document.addEventListener('DOMContentLoaded', () => {
   async function selectKey(key, el) {
     clearTtlTimer();
     if (activeEl) {
-      activeEl.className = 'px-5 py-1.5 text-xs text-gray-700 cursor-pointer hover:bg-gray-100 transition-colors flex items-center gap-2 min-w-0';
+      activeEl.className = activeEl.dataset.originalClass || 'px-5 py-1.5 text-xs text-gray-700 cursor-pointer hover:bg-gray-100 transition-colors flex items-center gap-2 min-w-0';
     }
     activeEl = el;
     el.className = 'px-5 py-1.5 text-xs bg-blue-50 text-blue-700 cursor-pointer transition-colors flex items-center gap-2 min-w-0 font-medium';
@@ -809,6 +955,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const v1 = lsGet('redisAdminMaxKeys'); if (v1) { pageSize = parseInt(v1, 10); maxKeysInput.value = pageSize; }
     const v2 = lsGet('redisAdminMaxValues'); if (v2) { detailPageSize = parseInt(v2, 10); maxValuesInput.value = detailPageSize; }
     const v3 = lsGet('redisAdminFontSize'); if (v3) { fontSizeInput.value = v3; }
+    if (lsGet('redisAdminGroupEnabled') === 'true') {
+      groupEnabled = true;
+      if (groupToggle) groupToggle.checked = true;
+    }
     loadDarkMode();
     applyFontSize();
   }
@@ -817,6 +967,7 @@ document.addEventListener('DOMContentLoaded', () => {
     lsSet('redisAdminMaxKeys', pageSize);
     lsSet('redisAdminMaxValues', detailPageSize);
     lsSet('redisAdminFontSize', fontSizeInput.value);
+    lsSet('redisAdminGroupEnabled', groupEnabled);
   }
 
   function applyFontSize() {
@@ -836,14 +987,23 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!saved || saved.db !== currentDb) return;
     const idx = allKeys.findIndex(k => k.name === saved.key);
     if (idx < 0) return;
-    const pageIdx = Math.floor(idx / pageSize);
+
+    let pageIdx = Math.floor(idx / pageSize);
+
+    if (groupEnabled) {
+      const groupName = saved.key.includes(':') ? saved.key.split(':')[0] : saved.key;
+      expandedGroups.add(groupName);
+      const groups = computeGroups(allKeys);
+      const gIdx = groups.findIndex(g => g.name === groupName);
+      if (gIdx >= 0) pageIdx = Math.floor(gIdx / pageSize);
+    }
+
     if (pageIdx !== page) {
       page = pageIdx;
-      renderKeys();
-      updatePagination();
     }
-    const start = page * pageSize;
-    const el = keyList.children[idx - start];
+    renderKeys();
+    updatePagination();
+    const el = keyList.querySelector('[data-key-name="' + CSS.escape(saved.key) + '"]');
     if (el) selectKey(saved.key, el);
   }
 
@@ -893,6 +1053,17 @@ document.addEventListener('DOMContentLoaded', () => {
       const dark = !document.documentElement.classList.contains('dark');
       applyDarkMode(dark);
       saveDarkMode(dark);
+    });
+  }
+
+  if (groupToggle) {
+    groupToggle.addEventListener('change', () => {
+      groupEnabled = groupToggle.checked;
+      expandedGroups.clear();
+      page = 0;
+      saveSettings();
+      renderKeys();
+      updatePagination();
     });
   }
 
