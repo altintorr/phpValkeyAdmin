@@ -123,25 +123,10 @@ class RedisClient
 
         $items = [];
         foreach ($keys as $i => $k) {
-            $type = $this->typeName($types[$i] ?? 0);
-            $size = $sizes[$i] ?? null;
-            
-            // Probe for GEO keys (stored as zsets internally)
-            if ($type === 'zset' && $size > 0) {
-                $redis->select($database);
-                $firstMember = $redis->zRange($k, 0, 0, false);
-                if ($firstMember) {
-                    $geoPos = $redis->rawCommand('GEOPOS', $k, ...$firstMember);
-                    if (is_array($geoPos) && !empty($geoPos) && $geoPos[0] !== false) {
-                        $type = 'geo';
-                    }
-                }
-            }
-            
             $items[] = [
                 'name' => $k,
-                'type' => $type,
-                'count' => $size,
+                'type' => $this->typeName($types[$i] ?? 0),
+                'count' => $sizes[$i] ?? null,
             ];
         }
 
