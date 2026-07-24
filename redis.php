@@ -122,18 +122,37 @@ class RedisClient
         $sizes = $redis->exec();
 
         $items = [];
+        $stringKeys = [];
         foreach ($keys as $i => $k) {
+            $type = $types[$i] ?? 0;
             $items[] = [
                 'name' => $k,
-                'type' => $this->typeName($types[$i] ?? 0),
+                'type' => $this->typeName($type),
                 'count' => $sizes[$i] ?? null,
             ];
+            if ($type === \Redis::REDIS_STRING) {
+                $stringKeys[] = $i;
+            }
+        }
+
+        if (!empty($stringKeys)) {
+            $redis->pipeline();
+            foreach ($stringKeys as $i) {
+                $redis->pfCount($keys[$i]);
+            }
+            $pfCounts = $redis->exec();
+            foreach ($stringKeys as $j => $i) {
+                if ($pfCounts[$j] !== false && $pfCounts[$j] !== null) {
+                    $items[$i]['type'] = 'hyperloglog';
+                    $items[$i]['count'] = (int) $pfCounts[$j];
+                }
+            }
         }
 
         return ['keys' => $items, 'total' => count($items)];
     }
 
-    public function getKeyValue(string $key, ?int $database = null, int $offset = 0, int $count = 100): array
+    public function getKeyValue(string $key, ?int $database = null, int $offset = 0, int $count = 100, ?string $forceType = null): array
     {
         $redis = $this->ensureDatabase($database);
 
@@ -147,17 +166,13 @@ class RedisClient
         switch ($type) {
             case \Redis::REDIS_STRING:
                 $value = $redis->get($key);
-                // HyperLogLog detection: pfCount() on a non-HLL key throws an exception
-                if ($value === null) {
-                    try {
-                        $count = $redis->pfCount($key);
-                        if ($count > 0) {
-                            $type = 'hyperloglog';
-                            $value = $count;
-                        }
-                    } catch (\Throwable) {
-                        $value = null;
+                try {
+                    $count = $redis->pfCount($key);
+                    if ($count !== false) {
+                        $displayType = 'hyperloglog';
+                        $value = $count;
                     }
+                } catch (\Throwable) {
                 }
                 break;
 
@@ -201,36 +216,19 @@ class RedisClient
             case \Redis::REDIS_ZSET:
                 $total = $redis->zCard($key);
                 $members = $redis->zRange($key, $offset, $offset + $count - 1, true);
-                $geoPositions = $redis->rawCommand('GEOPOS', $key, ...array_keys($members));
-                
-                $allValid = false;
-                if (is_array($geoPositions) && !empty($geoPositions)) {
-                    $allValid = true;
-                    foreach ($geoPositions as $pos) {
-                        if (!is_array($pos) || count($pos) !== 2) {
-                            $allValid = false;
-                            break;
-                        }
-                        $lon = (float)$pos[0];
-                        $lat = (float)$pos[1];
-                        if ($lon < -180 || $lon > 180 || $lat < -90 || $lat > 90) {
-                            $allValid = false;
-                            break;
-                        }
-                    }
-                }
-                
-                if ($allValid) {
+
+                if ($forceType === 'geo') {
                     $displayType = 'geo';
                     $value = [];
+                    $geoPositions = $redis->rawCommand('GEOPOS', $key, ...array_keys($members));
                     $i = 0;
                     foreach ($members as $member => $score) {
                         $pos = $geoPositions[$i] ?? false;
                         $value[] = [
                             'member' => $member,
                             'score' => $score,
-                            'lon' => $pos !== false ? (float)$pos[0] : null,
-                            'lat' => $pos !== false ? (float)$pos[1] : null,
+                            'lon' => is_array($pos) ? (float)$pos[0] : null,
+                            'lat' => is_array($pos) ? (float)$pos[1] : null,
                         ];
                         $i++;
                     }
@@ -380,7 +378,7 @@ class RedisClient
             'list' => $redis->rPush($key, $value),
             'zset' => $redis->zAdd($key, $score ?? 0, $value),
             'geo' => $redis->geoAdd($key, (float)$lon ?? 0, (float)$lat ?? 0, $value),
-            'hyperloglog' => $redis->pfAdd($key, $value),
+            'hyperloglog' => $redis->pfAdd($key, [$value]),
             'stream' => $redis->xAdd($key, '*', [$field ?? 'data' => $value]),
             default => throw new \InvalidArgumentException('Unsupported type: ' . $type),
         };

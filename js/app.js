@@ -545,9 +545,15 @@ document.addEventListener('DOMContentLoaded', () => {
     if (data.type === 'hash' || data.type === 'set' || data.type === 'zset' || data.type === 'geo' || data.type === 'list' || data.type === 'stream' || data.type === 'hyperloglog') {
       html += '    <button data-action-add="" class="text-xs text-gray-500 hover:text-gray-700 bg-gray-50 hover:bg-gray-100 px-2 py-0.5 rounded border border-gray-200 cursor-pointer">+ Add Entry</button>';
     }
+    if (data.type === 'zset') {
+      html += '    <button data-action-view-geo="" class="text-xs text-amber-600 hover:text-amber-800 bg-amber-50 hover:bg-amber-100 px-2 py-0.5 rounded border border-amber-200 cursor-pointer">View as Geo</button>';
+    }
+    if (data.type === 'geo') {
+      html += '    <button data-action-view-zset="" class="text-xs text-teal-600 hover:text-teal-800 bg-teal-50 hover:bg-teal-100 px-2 py-0.5 rounded border border-teal-200 cursor-pointer">View as Zset</button>';
+    }
     html += '  </div>';
     html += '</div>';
-    if (data.type === 'hash' || data.type === 'set' || data.type === 'zset' || data.type === 'list' || data.type === 'stream') {
+    if (data.type === 'hash' || data.type === 'set' || data.type === 'zset' || data.type === 'list' || data.type === 'stream' || data.type === 'hyperloglog') {
       html += '<div id="add-entry-form" class="hidden mb-4 flex flex-wrap items-center gap-1.5">';
       if (data.type === 'hash' || data.type === 'stream') {
         html += '  <input id="add-field" type="text" placeholder="Field" class="text-xs border border-gray-200 rounded px-1 py-0.5 w-28 font-mono">';
@@ -987,12 +993,49 @@ document.addEventListener('DOMContentLoaded', () => {
       }
       return;
     }
+
+    const viewGeoBtn = e.target.closest('[data-action-view-geo]');
+    if (viewGeoBtn) {
+      const key = detailData.key;
+      try {
+        const res = await fetch('?action=get&key=' + encodeURIComponent(key) + '&db=' + currentDb + '&type=geo');
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        if (data.error) throw new Error(data.error);
+        detailData = data;
+        detailPage = 0;
+        renderDetailSlice();
+      } catch (err) {
+        console.error('[viewGeo]', err);
+        alert('Failed to view as geo');
+      }
+      return;
+    }
+
+    const viewZsetBtn = e.target.closest('[data-action-view-zset]');
+    if (viewZsetBtn) {
+      const key = detailData.key;
+      try {
+        const res = await fetch('?action=get&key=' + encodeURIComponent(key) + '&db=' + currentDb);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        if (data.error) throw new Error(data.error);
+        detailData = data;
+        detailPage = 0;
+        renderDetailSlice();
+      } catch (err) {
+        console.error('[viewZset]', err);
+        alert('Failed to view as zset');
+      }
+      return;
+    }
   });
 
   async function fetchDetailSlice(offset) {
     const key = detailData.key;
+    const isGeo = detailData.type === 'geo';
     try {
-      const res = await fetch('?action=get&key=' + encodeURIComponent(key) + '&db=' + currentDb + '&offset=' + offset + '&count=' + detailPageSize);
+      const res = await fetch('?action=get&key=' + encodeURIComponent(key) + '&db=' + currentDb + '&offset=' + offset + '&count=' + detailPageSize + (isGeo ? '&type=geo' : ''));
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const data = await res.json();
       if (data.error) throw new Error(data.error);

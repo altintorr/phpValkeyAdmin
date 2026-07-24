@@ -154,6 +154,7 @@ if ($action === 'get') {
         $key, $database,
         isset($_GET['offset']) ? max(0, (int) $_GET['offset']) : 0,
         isset($_GET['count']) ? max(1, min(1000, (int) $_GET['count'])) : 100,
+        $_GET['type'] ?? null,
     ));
 }
 
