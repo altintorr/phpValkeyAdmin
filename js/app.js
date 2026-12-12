@@ -18,6 +18,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const redisVersion = document.getElementById('redis-version');
   const redisMemory = document.getElementById('redis-memory');
+  const mobileVersion = document.getElementById('mobile-version');
   const sidebarTitle = document.getElementById('sidebar-title');
   const patternInput = document.getElementById('pattern-input');
   const deleteBar = document.getElementById('delete-bar');
@@ -1228,9 +1229,8 @@ document.addEventListener('DOMContentLoaded', () => {
       const data = await res.json();
       redisVersion.textContent = data.type + ' ' + data.version + (data.release_stage ? ' (' + data.release_stage + ')' : '');
       redisMemory.textContent = data.used_memory_human;
-      const mobVer = document.getElementById('mobile-version');
       const mobMem = document.getElementById('mobile-memory');
-      if (mobVer) mobVer.textContent = data.type + ' ' + data.version + (data.release_stage ? ' (' + data.release_stage + ')' : '');
+      if (mobileVersion) mobileVersion.textContent = data.type + ' ' + data.version + (data.release_stage ? ' (' + data.release_stage + ')' : '');
       if (mobMem) mobMem.textContent = data.used_memory_human;
       document.getElementById('mem-peak').textContent = data.peak_memory;
       document.getElementById('connected-clients').textContent = data.connected_clients;
@@ -1239,11 +1239,11 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  redisVersion.addEventListener('click', async () => {
+  async function showRedisInfo() {
     clearTtlTimer();
     activeEl = null;
+    keyDetail.innerHTML = '<div class="text-sm text-gray-400">Loading info…</div>';
     try {
-      keyDetail.innerHTML = '<div class="text-sm text-gray-400">Loading info…</div>';
       const res = await fetch('?action=info');
       if (!res.ok) throw new Error();
       const data = await res.json();
@@ -1273,7 +1273,12 @@ document.addEventListener('DOMContentLoaded', () => {
     } catch {
       keyDetail.innerHTML = '<div class="text-sm text-red-500">Failed to load Redis info</div>';
     }
-  });
+    if (window.innerWidth < 768) {
+      keyDetail.scrollIntoView({ behavior: 'smooth' });
+    }
+  }
+
+  [redisVersion, mobileVersion].forEach(el => el && el.addEventListener('click', showRedisInfo));
 
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js');

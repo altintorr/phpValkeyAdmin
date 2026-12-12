@@ -307,67 +307,69 @@ if ($action === 'flushdb') {
       }
     </style>
 </head>
-<body class="h-screen flex flex-col md:flex-row bg-white antialiased">
-    <div id="mobile-header" class="md:hidden flex-shrink-0 px-6 py-3 border-b border-gray-200 flex items-center gap-4 relative">
-        <div class="flex items-center gap-4 flex-1 min-w-0">
-            <span id="mobile-version" class="text-xs text-gray-400 font-semibold">Redis ?</span>
-            <span class="text-xs text-gray-300">|</span>
-            <span class="text-xs text-gray-400">Mem:</span>
-            <span id="mobile-memory" class="text-xs text-gray-400"></span>
+<body class="min-h-svh flex flex-col md:h-screen md:flex-row bg-white antialiased">
+    <div class="flex flex-col shrink-0 h-svh md:contents">
+        <div id="mobile-header" class="md:hidden flex-shrink-0 px-6 py-3 border-b border-gray-200 flex items-center gap-4 relative">
+            <div class="flex items-center gap-4 flex-1 min-w-0">
+                <span id="mobile-version" class="text-xs text-gray-400 font-semibold cursor-pointer hover:text-gray-600 transition-colors" title="Click for full info">Redis ?</span>
+                <span class="text-xs text-gray-300">|</span>
+                <span class="text-xs text-gray-400">Mem:</span>
+                <span id="mobile-memory" class="text-xs text-gray-400"></span>
+            </div>
         </div>
-    </div>
-    <aside class="w-full md:w-72 flex-shrink-0 border-r-0 md:border-r border-b md:border-b-0 flex flex-col max-h-[45vh] md:max-h-screen">
-        <header class="px-5 py-4 border-b border-gray-200 space-y-3">
-            <h1 id="sidebar-title" class="text-xs font-semibold text-gray-400 uppercase tracking-widest flex items-center gap-1.5"><img src="img/icons/icon-48x48.png" alt="" class="w-12 h-12">phpValkeyAdmin</h1>
-            <div class="flex items-center gap-2">
-                <svg class="w-3.5 h-3.5 text-gray-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2.21 3.58 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.58 4 8 4s8-1.79 8-4M4 7c0-2.21 3.58-4 8-4s8 1.79 8 4"/></svg>
-                <select id="db-select" class="text-sm border border-gray-200 rounded px-2 py-1 bg-white text-gray-700 focus:outline-none focus:border-blue-300 flex-1"></select>
-            </div>
-            <div class="relative">
-                <svg class="absolute left-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z"/></svg>
-                <input id="pattern-input" type="text" placeholder="Pattern *" value="*"
-                       class="text-sm border border-gray-200 rounded px-2 py-1 pl-8 bg-white text-gray-700 focus:outline-none focus:border-blue-300 w-full" />
-            </div>
-            <div id="delete-bar" class="hidden flex items-center gap-2">
-                <input type="checkbox" id="select-all-cb" class="accent-blue-500 cursor-pointer">
-                <span id="selected-count" class="text-xs text-gray-400">0 selected</span>
-                <button id="delete-btn" class="text-xs text-red-600 hover:text-red-800 hover:bg-red-50 px-2 py-1 rounded transition-colors cursor-pointer">Delete selected</button>
-            </div>
-            <div class="flex gap-1.5">
-                <button id="add-key-btn" class="text-xs text-blue-600 hover:text-blue-800 bg-blue-50 hover:bg-blue-100 px-2 py-1 rounded transition-colors flex-1 cursor-pointer">+ Add Key</button>
-                <button id="flush-btn" class="text-xs text-red-600 hover:text-red-800 hover:bg-red-50 px-2 py-1 rounded transition-colors flex-1 cursor-pointer">Flush DB</button>
-            </div>
-            <div id="add-key-form" class="hidden flex flex-col gap-1.5 border border-gray-200 rounded p-2">
-                <input id="add-key-name" type="text" placeholder="Key name" class="text-xs border border-gray-200 rounded px-1 py-0.5 font-mono">
-                <select id="add-key-type" class="text-xs border border-gray-200 rounded px-1 py-0.5">
-                    <option value="string">String</option>
-                    <option value="hash">Hash</option>
-                    <option value="list">List</option>
-                    <option value="set">Set</option>
-                    <option value="zset">ZSet</option>
-                    <option value="geo">GEO</option>
-                    <option value="stream">Stream</option>
-                </select>
-                <input id="add-key-field" type="text" placeholder="Field (hash/stream)" class="text-xs border border-gray-200 rounded px-1 py-0.5 font-mono hidden">
-                <input id="add-key-score" type="number" step="any" placeholder="Score (zset)" class="text-xs border border-gray-200 rounded px-1 py-0.5 font-mono hidden">
-                <input id="add-key-lon" type="number" step="any" placeholder="Longitude" class="text-xs border border-gray-200 rounded px-1 py-0.5 font-mono hidden">
-                <input id="add-key-lat" type="number" step="any" placeholder="Latitude" class="text-xs border border-gray-200 rounded px-1 py-0.5 font-mono hidden">
-                <input id="add-key-value" type="text" placeholder="Value" class="text-xs border border-gray-200 rounded px-1 py-0.5 font-mono">
-                <div class="flex gap-1">
-                    <button id="add-key-save" class="text-xs text-green-600 hover:text-green-800 bg-green-50 hover:bg-green-100 px-1.5 py-0.5 rounded border border-green-200 cursor-pointer">✓ Add</button>
-                    <button id="add-key-cancel" class="text-xs text-gray-500 hover:text-gray-700 bg-gray-50 hover:bg-gray-100 px-1.5 py-0.5 rounded border border-gray-200 cursor-pointer">✕</button>
+        <aside class="w-full md:w-72 flex-1 min-h-0 md:flex-none border-r-0 md:border-r border-b md:border-b-0 flex flex-col">
+            <header class="px-5 py-4 border-b border-gray-200 space-y-3 shrink-0">
+                <h1 id="sidebar-title" class="text-xs font-semibold text-gray-400 uppercase tracking-widest flex items-center gap-1.5"><img src="img/icons/icon-48x48.png" alt="" class="w-12 h-12">phpValkeyAdmin</h1>
+                <div class="flex items-center gap-2">
+                    <svg class="w-3.5 h-3.5 text-gray-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2.21 3.58 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.58 4 8 4s8-1.79 8-4M4 7c0-2.21 3.58-4 8-4s8 1.79 8 4"/></svg>
+                    <select id="db-select" class="text-sm border border-gray-200 rounded px-2 py-1 bg-white text-gray-700 focus:outline-none focus:border-blue-300 flex-1"></select>
                 </div>
+                <div class="relative">
+                    <svg class="absolute left-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z"/></svg>
+                    <input id="pattern-input" type="text" placeholder="Pattern *" value="*"
+                           class="text-sm border border-gray-200 rounded px-2 py-1 pl-8 bg-white text-gray-700 focus:outline-none focus:border-blue-300 w-full" />
+                </div>
+                <div id="delete-bar" class="hidden flex items-center gap-2">
+                    <input type="checkbox" id="select-all-cb" class="accent-blue-500 cursor-pointer">
+                    <span id="selected-count" class="text-xs text-gray-400">0 selected</span>
+                    <button id="delete-btn" class="text-xs text-red-600 hover:text-red-800 hover:bg-red-50 px-2 py-1 rounded transition-colors cursor-pointer">Delete selected</button>
+                </div>
+                <div class="flex gap-1.5">
+                    <button id="add-key-btn" class="text-xs text-blue-600 hover:text-blue-800 bg-blue-50 hover:bg-blue-100 px-2 py-1 rounded transition-colors flex-1 cursor-pointer">+ Add Key</button>
+                    <button id="flush-btn" class="text-xs text-red-600 hover:text-red-800 hover:bg-red-50 px-2 py-1 rounded transition-colors flex-1 cursor-pointer">Flush DB</button>
+                </div>
+                <div id="add-key-form" class="hidden flex flex-col gap-1.5 border border-gray-200 rounded p-2">
+                    <input id="add-key-name" type="text" placeholder="Key name" class="text-xs border border-gray-200 rounded px-1 py-0.5 font-mono">
+                    <select id="add-key-type" class="text-xs border border-gray-200 rounded px-1 py-0.5">
+                        <option value="string">String</option>
+                        <option value="hash">Hash</option>
+                        <option value="list">List</option>
+                        <option value="set">Set</option>
+                        <option value="zset">ZSet</option>
+                        <option value="geo">GEO</option>
+                        <option value="stream">Stream</option>
+                    </select>
+                    <input id="add-key-field" type="text" placeholder="Field (hash/stream)" class="text-xs border border-gray-200 rounded px-1 py-0.5 font-mono hidden">
+                    <input id="add-key-score" type="number" step="any" placeholder="Score (zset)" class="text-xs border border-gray-200 rounded px-1 py-0.5 font-mono hidden">
+                    <input id="add-key-lon" type="number" step="any" placeholder="Longitude" class="text-xs border border-gray-200 rounded px-1 py-0.5 font-mono hidden">
+                    <input id="add-key-lat" type="number" step="any" placeholder="Latitude" class="text-xs border border-gray-200 rounded px-1 py-0.5 font-mono hidden">
+                    <input id="add-key-value" type="text" placeholder="Value" class="text-xs border border-gray-200 rounded px-1 py-0.5 font-mono">
+                    <div class="flex gap-1">
+                        <button id="add-key-save" class="text-xs text-green-600 hover:text-green-800 bg-green-50 hover:bg-green-100 px-1.5 py-0.5 rounded border border-green-200 cursor-pointer">✓ Add</button>
+                        <button id="add-key-cancel" class="text-xs text-gray-500 hover:text-gray-700 bg-gray-50 hover:bg-gray-100 px-1.5 py-0.5 rounded border border-gray-200 cursor-pointer">✕</button>
+                    </div>
+                </div>
+            </header>
+            <div id="key-list" class="flex-1 min-h-0 overflow-y-auto"></div>
+            <div id="pagination" class="hidden flex-shrink-0 border-t border-gray-200 px-3 py-2 flex items-center gap-1 text-sm">
+                <button id="first-btn" class="px-2 py-1 rounded text-gray-500 hover:text-gray-800 hover:bg-gray-100 disabled:opacity-30 disabled:cursor-not-allowed transition-colors text-xs cursor-pointer">≪ First</button>
+                <button id="prev-btn" class="px-2 py-1 rounded text-gray-500 hover:text-gray-800 hover:bg-gray-100 disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer">←</button>
+                <span id="page-indicator" class="text-gray-400 text-xs flex-1 text-center">Page 1</span>
+                <button id="next-btn" class="px-2 py-1 rounded text-gray-500 hover:text-gray-800 hover:bg-gray-100 disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer">→</button>
+                <button id="last-btn" class="px-2 py-1 rounded text-gray-500 hover:text-gray-800 hover:bg-gray-100 disabled:opacity-30 disabled:cursor-not-allowed transition-colors text-xs cursor-pointer">Last ≫</button>
             </div>
-        </header>
-        <div id="key-list" class="flex-1 overflow-y-auto"></div>
-        <div id="pagination" class="hidden flex-shrink-0 border-t border-gray-200 px-3 py-2 flex items-center gap-1 text-sm">
-            <button id="first-btn" class="px-2 py-1 rounded text-gray-500 hover:text-gray-800 hover:bg-gray-100 disabled:opacity-30 disabled:cursor-not-allowed transition-colors text-xs cursor-pointer">≪ First</button>
-            <button id="prev-btn" class="px-2 py-1 rounded text-gray-500 hover:text-gray-800 hover:bg-gray-100 disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer">←</button>
-            <span id="page-indicator" class="text-gray-400 text-xs flex-1 text-center">Page 1</span>
-            <button id="next-btn" class="px-2 py-1 rounded text-gray-500 hover:text-gray-800 hover:bg-gray-100 disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer">→</button>
-            <button id="last-btn" class="px-2 py-1 rounded text-gray-500 hover:text-gray-800 hover:bg-gray-100 disabled:opacity-30 disabled:cursor-not-allowed transition-colors text-xs cursor-pointer">Last ≫</button>
-        </div>
-    </aside>
+        </aside>
+    </div>
     <main class="flex-1 flex flex-col min-w-0 h-auto md:h-screen">
         <header id="main-header" class="hidden md:flex flex-shrink-0 px-6 py-3 border-b border-gray-200 flex items-center gap-4 relative">
             <div class="flex items-center gap-4 flex-1 min-w-0">
